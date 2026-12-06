@@ -1,0 +1,18 @@
+[project]
+name = "welt"
+version = "0.1.0"
+description = "Simulation: 195 Länder, zwei Agenten, sechs Werkzeuge"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+test = ["pytest"]
+llm = ["anthropic", "openai"]
+
+[project.scripts]
+welt = "welt.cli:main"
+
+[tool.setuptools]
+packages = ["welt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
