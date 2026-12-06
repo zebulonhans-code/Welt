@@ -45,6 +45,8 @@ class Simulation:
         self.runde += 1
         welt = self.welt
         start = len(welt.ereignisse)
+        for agent in self.agenten.values():
+            agent.runde_beginnen(welt, self.runde)
         reihenfolge = sorted(welt.laender)
         welt.rng.shuffle(reihenfolge)
         for name in reihenfolge:

@@ -7,16 +7,34 @@ Verhandlung und Verbünden**.
 
 ## Schnellstart
 
-Benötigt Python 3.10 oder neuer, sonst nichts.
+Benötigt Python 3.10 oder neuer.
+
+**Claude gegen DeepSeek** (Standard):
 
 ```bash
-python -m welt --seed 1                   # Falke (A) gegen Taube (B), bis zu 50 Runden
-python -m welt --seed 1 -v                # mit allen Ereignissen
-python -m welt --agent-a taube --agent-b zufall --runden 30
-python -m pytest                          # Tests (pip install pytest)
+pip install -e '.[llm]'                  # anthropic und openai (Client für DeepSeek)
+ant auth login                           # oder: export ANTHROPIC_API_KEY=...
+export DEEPSEEK_API_KEY=...
+python -m welt --seed 1 --runden 10
 ```
 
-Mit `--seed` ist jeder Lauf reproduzierbar.
+Claude leitet die eine Hälfte der Länder, DeepSeek die andere. Jedes Modell wird
+einmal pro Runde gefragt und entscheidet für alle seine Länder zugleich. Eine
+Runde kostet grob 10 bis 25 Cent bei Claude Opus 5.5 und deutlich weniger bei
+DeepSeek, deshalb lieber erst mit wenigen Runden anfangen.
+
+Optionen: `--claude-modell` (Standard `claude-opus-5-5`), `--claude-effort`
+(Standard `medium`), `--deepseek-modell` (`deepseek-v4-pro` oder `deepseek-flash`).
+
+**Ohne Sprachmodelle** (keine Schlüssel, keine Kosten):
+
+```bash
+python -m welt --seed 1 --agent-a falke --agent-b taube -v
+python -m welt --agent-a claude --agent-b falke   # Claude gegen einen Regelagenten
+python -m pytest                                  # Tests, rufen keine API auf
+```
+
+Mit `--seed` ist die Startwelt reproduzierbar. Läufe mit Sprachmodellen sind es nicht.
 
 ## Aufbau
 
@@ -27,6 +45,7 @@ Mit `--seed` ist jeder Lauf reproduzierbar.
 | `welt/aktionen.py` | Die sechs Werkzeuge und `Aktion(akteur, werkzeug, ziel)` |
 | `welt/welt.py` | Weltzustand (Beziehungen, Bündnisse, Kriege) und die Regeln |
 | `welt/agenten.py` | `Agent` (Basisklasse), `StrategieAgent` mit Doktrin, `ZufallsAgent` |
+| `welt/llm.py` | `LLMAgent`, `ClaudeModell`, `DeepSeekModell` und der Prompt |
 | `welt/simulation.py` | Rundenschleife und Spielende |
 | `welt/cli.py` | Kommandozeile |
 
@@ -58,10 +77,21 @@ Atomschläge (nuklearer Winter, alle verlieren), oder das Rundenlimit ist erreic
 
 ## Agenten
 
-`StrategieAgent` bewertet jede erlaubte Aktion aus Lage, Interessen des
-Anführers und der Doktrin des Agenten (`FALKE`, `TAUBE` oder eigene `Doktrin`).
-Atommächte setzen ihre Waffen fast nur ein, wenn sie einen Krieg verlieren,
-deshalb sind Atomschläge selten.
+**Claude und DeepSeek** (`LLMAgent`): Zu Beginn jeder Runde bekommt das Modell die
+Lage als Text: alle 195 Länder mit Besitzer und Macht, die eigenen Länder mit den
+Interessen ihrer Anführer, Kriegen, Bündnissen und wichtigen Zielen, und die
+Ereignisse der letzten Runde. Es antwortet mit JSON, einer Entscheidung pro Land.
+Der Prompt verlangt, dass das Modell nicht gegen den Charakter eines Anführers
+handelt. Entscheidungen, die nicht erlaubt sind, werden zu Abwarten. Schlägt ein
+Aufruf fehl, übernimmt für diese Runde ein `StrategieAgent`.
 
-Ein eigener Agent, zum Beispiel einer, der ein Sprachmodell fragt, erbt von
-`Agent` und implementiert `entscheide(welt, land_name)`.
+Claude nutzt strukturierte Ausgabe (JSON-Schema) und, falls das Modell ablehnt,
+die serverseitige Ausweichlösung auf ein anderes Claude-Modell. DeepSeek nutzt den
+JSON-Modus seiner OpenAI-kompatiblen API.
+
+**Regelagenten** (`StrategieAgent`, `ZufallsAgent`): bewerten jede erlaubte Aktion
+aus Lage, Interessen des Anführers und Doktrin (`FALKE`, `TAUBE` oder eigene
+`Doktrin`). Sie sind der Ersatz, wenn ein Sprachmodell ausfällt, und laufen ohne Schlüssel.
+
+Ein weiteres Modell bindet man an, indem man eine Klasse mit `name` und
+`frage(system, nutzer) -> str` schreibt und sie an `LLMAgent` übergibt.

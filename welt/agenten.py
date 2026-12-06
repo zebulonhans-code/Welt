@@ -22,6 +22,9 @@ class Agent(ABC):
     def __init__(self, agent_id: str):
         self.agent_id = agent_id
 
+    def runde_beginnen(self, welt: Welt, runde: int) -> None:
+        """Wird zu Beginn jeder Runde aufgerufen. LLM-Agenten planen hier die ganze Runde."""
+
     @abstractmethod
     def entscheide(self, welt: Welt, land_name: str) -> Aktion | None:
         """Gibt die Aktion des Landes für diese Runde zurück, oder None für Abwarten."""

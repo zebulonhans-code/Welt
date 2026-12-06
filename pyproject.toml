@@ -6,6 +6,7 @@ requires-python = ">=3.10"
 
 [project.optional-dependencies]
 test = ["pytest"]
+llm = ["anthropic", "openai"]
 
 [project.scripts]
 welt = "welt.cli:main"
